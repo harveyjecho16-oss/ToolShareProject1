@@ -1,4 +1,4 @@
- console.log("MAIN.JS LOADED");
+console.log("MAIN.JS LOADED");
 import { authService } from './services/authService.js'
 import { toolsService } from './services/toolsService.js'
 import { requestsService } from './services/requestsService.js'
