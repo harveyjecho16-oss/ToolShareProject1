@@ -100,28 +100,38 @@ export const notificationsService = {
    * @returns {Object} - { unsubscribe }
    */
   subscribe(callback) {
-    const { data: { user } } = supabase.auth.getUser()
-    if (!user) return { unsubscribe: () => {} }
+    let channel = null
+    let cancelled = false
 
-    const channel = supabase
-      .channel('notifications')
-      .on(
-        'postgres_changes',
-        {
-          event: 'INSERT',
-          schema: 'public',
-          table: 'notifications',
-          filter: `user_id=eq.${user.id}`
-        },
-        (payload) => {
-          callback(payload.new)
-        }
-      )
-      .subscribe()
+    // supabase.auth.getUser() is async, so resolve the user first
+    // before creating the real-time channel.
+    ;(async () => {
+      const { data: { user } } = await supabase.auth.getUser()
+      if (!user || cancelled) return
+
+      channel = supabase
+        .channel('notifications')
+        .on(
+          'postgres_changes',
+          {
+            event: 'INSERT',
+            schema: 'public',
+            table: 'notifications',
+            filter: `user_id=eq.${user.id}`
+          },
+          (payload) => {
+            callback(payload.new)
+          }
+        )
+        .subscribe()
+    })()
 
     return {
       unsubscribe: () => {
-        supabase.removeChannel(channel)
+        cancelled = true
+        if (channel) {
+          supabase.removeChannel(channel)
+        }
       }
     }
   }
