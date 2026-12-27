@@ -97,8 +97,14 @@ export const loansService = {
    * @returns {Promise<{ loans, error }>}
    */
   async getMyToolLoans() {
-    const { data: { user } } = await supabase.auth.getUser()
-    if (!user) return { loans: [], error: new Error('Not authenticated') }
+    const { data: { user }, error: userError } = await supabase.auth.getUser()
+
+    if (userError || !user) {
+      return {
+        loans: [],
+        error: userError || new Error('Not authenticated')
+      }
+    }
 
     const { data, error } = await supabase
       .from('loans')
